@@ -1,12 +1,12 @@
-"""记忆压缩快照报告 — S3 灰度评估（记忆系统契约 §8 S3）。
+"""记忆压缩快照报告 — S3 灰度评估（开发文档/v2.0/03-上下文投影与记忆.md）。
 
 服务器端手动运行（读 PROMPT_SNAPSHOT_DIR 落盘的快照，本地 SFTP 工作区
 没有快照数据）。纯 stdlib，不依赖运行时。用法：
 
-    cd qqbot/
-    python scripts/memory_snapshot_report.py                  # 默认快照目录
-    python scripts/memory_snapshot_report.py --dir path/      # 指定目录
-    python scripts/memory_snapshot_report.py --show-latest 3  # 附最新 3 份摘要正文
+    cd project_file/
+    uv run python scripts/memory_snapshot_report.py                # 默认快照目录
+    uv run python scripts/memory_snapshot_report.py --dir path/    # 指定目录
+    uv run python scripts/memory_snapshot_report.py --show-latest 3  # 附最新3份摘要
 
 汇总维度（只看 kind=memory_compaction）：
   - outcome 分布（ok / parse_error / call_error）——解析失败率是 prompt

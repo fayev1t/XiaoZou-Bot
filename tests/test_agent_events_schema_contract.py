@@ -1,13 +1,11 @@
 """Freeze the v2 `agent_events` single-table schema and ULID generator.
 
-Contract source: 开发文档/v2.0/20-横切契约/事件系统设计.md §3
-Ingest contract:  开发文档/v2.0/20-横切契约/EventIngest契约.md §4.1
+Contract source: 开发文档/v2.0/02-事件接入与存储底座.md
 
 Static string assertions only; safe to run without a live database.
 
-文档路径基准：`开发文档/` 在**项目根的上一级**（顶层工作区，与 `qqbot/`
-同级——见顶层 CLAUDE.md ③），且契约文档在 2026-07-02 目录重组后位于
-`20-横切契约/` 子目录。
+文档路径基准：`开发文档/` 在项目根的上一级（顶层工作区，与 `project_file/`
+同级），v2.0 设计文档位于 `开发文档/v2.0/`。
 """
 
 from __future__ import annotations
@@ -16,25 +14,21 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS_CONTRACTS = ROOT.parent / "开发文档" / "v2.0" / "20-横切契约"
+DOCS_V2 = ROOT.parent / "开发文档" / "v2.0"
 
 
 class AgentEventsSchemaContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.model_text = (ROOT / "qqbot" / "models" / "agent_event.py").read_text(
-            encoding="utf-8"
-        )
-        self.init_text = (ROOT / "qqbot" / "models" / "__init__.py").read_text(
-            encoding="utf-8"
-        )
-        self.database_text = (ROOT / "qqbot" / "core" / "database.py").read_text(
-            encoding="utf-8"
-        )
-        self.ids_text = (ROOT / "qqbot" / "core" / "ids.py").read_text(encoding="utf-8")
-        self.design_text = (DOCS_CONTRACTS / "事件系统设计.md").read_text(
-            encoding="utf-8"
-        )
-        self.ingest_text = (DOCS_CONTRACTS / "EventIngest契约.md").read_text(
+        self.model_text = (
+            ROOT / "src" / "qqbot" / "models" / "agent_event.py"
+        ).read_text(encoding="utf-8")
+        self.init_text = (
+            ROOT / "src" / "qqbot" / "models" / "__init__.py"
+        ).read_text(encoding="utf-8")
+        self.database_text = (
+            ROOT / "src" / "qqbot" / "core" / "database.py"
+        ).read_text(encoding="utf-8")
+        self.ids_text = (ROOT / "src" / "qqbot" / "core" / "ids.py").read_text(
             encoding="utf-8"
         )
 
@@ -64,11 +58,14 @@ class AgentEventsSchemaContractTests(unittest.TestCase):
         self.assertRegex(self.model_text, r"event_id\s*=.*primary_key=True")
 
     def test_idempotency_key_is_unique(self) -> None:
-        # 设计 §3 与 EventIngest §4.1 都要求 UNIQUE
+        # 契约要求 idempotency_key UNIQUE
         self.assertRegex(self.model_text, r"idempotency_key\s*=.*unique=True")
 
     def test_payload_is_required_jsonb(self) -> None:
-        self.assertRegex(self.model_text, r"payload\s*=\s*Column\(JSONB,\s*nullable=False")
+        self.assertRegex(
+            self.model_text,
+            r"payload\s*=\s*Column\(JSONB,\s*nullable=False",
+        )
 
     def test_raw_is_optional_jsonb(self) -> None:
         self.assertRegex(self.model_text, r"raw\s*=\s*Column\(JSONB,\s*nullable=True")
@@ -154,23 +151,16 @@ class EventIdGeneratorContractTests(unittest.TestCase):
 
 
 class ContractDocsCrossReferenceTests(unittest.TestCase):
-    """Sanity: the design docs that describe this schema still mention it."""
+    """Sanity: the design doc that describes this schema still mentions it."""
 
     def setUp(self) -> None:
-        self.design_text = (DOCS_CONTRACTS / "事件系统设计.md").read_text(
-            encoding="utf-8"
-        )
-        self.ingest_text = (DOCS_CONTRACTS / "EventIngest契约.md").read_text(
+        self.doc_text = (DOCS_V2 / "02-事件接入与存储底座.md").read_text(
             encoding="utf-8"
         )
 
-    def test_design_mentions_table_and_idempotency_key(self) -> None:
-        self.assertIn("agent_events", self.design_text)
-        self.assertIn("idempotency_key", self.design_text)
-
-    def test_ingest_doc_mentions_idempotency_construction(self) -> None:
-        self.assertIn("idempotency_key", self.ingest_text)
-        self.assertIn("ON CONFLICT", self.ingest_text)
+    def test_doc_mentions_table_and_idempotency_key(self) -> None:
+        self.assertIn("agent_events", self.doc_text)
+        self.assertIn("idempotency_key", self.doc_text)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 
 三组：
 
-- **一个响应绑定一次模型执行**（2026-08-21 渲染格式表 §一⑦）：每拍只问一次
+- **一个响应绑定一次模型执行**（2026-08-21 开发文档/v2.0/03-上下文投影与记忆.md）：
+  每拍只问一次
   模型；内容不合规当场签发 ``agent.invalid_action``（回灌被拒源码、自唤醒、
   计入续拍深度），不重试、不换端点、不冷却；传输失败归模型提供层，
   **不进时间线**。
@@ -89,7 +90,7 @@ def _context() -> DecisionContext:
 
 
 class ResponseBindsOneExecutionContractTests(unittest.IsolatedAsyncioTestCase):
-    """一个响应绑定一次模型执行（2026-08-21 渲染格式表 §一⑦）。
+    """一个响应绑定一次模型执行（2026-08-21 开发文档/v2.0/03-上下文投影与记忆.md）。
 
     2026-08-11 之前这里钉的是"同拍三次静态重试 + 换端点、不回灌校验拒绝"。
     整条链路已撤销：校验归注册层，内容不合规当场签发 ``agent.invalid_action``，
@@ -571,7 +572,7 @@ class ProposalCommitPipelineContractTests(unittest.IsolatedAsyncioTestCase):
         failed = write_failed.await_args.kwargs
         self.assertEqual(failed["decision_id"], "COMMIT_DECISION")
         self.assertEqual(failed["error_kind"], "program_not_found")
-        self.assertEqual(failed["target_event_id"], TARGET_ID)
+        self.assertEqual(failed["target_program_hash"], TARGET_HASH)
         # 报错拍没有后台任务接力，必须自己开下一拍让模型看见报错。
         wake.assert_called_once()
         self.assertEqual(statuses, ["commit_rejected"])
@@ -680,7 +681,8 @@ class ProposalCommitPipelineContractTests(unittest.IsolatedAsyncioTestCase):
         """2026-08-21：``already_executed`` 守卫取消，同一份资产指几次跑几次。
 
         同源码必然同 hash 是内容寻址的应有之义。系统不拦重复调度，重复副作用
-        由模型读 ``<program_result> status:ok|失败`` 自行判断（任务与决策契约 §1.-1）。
+        由模型读 ``<program_result> status:ok|失败`` 自行判断
+        （开发文档/v2.0/04-程序决策与沙盒执行.md）。
         """
         asset = ProgramAsset(
             event_id=TARGET_ID,

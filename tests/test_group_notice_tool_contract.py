@@ -34,7 +34,9 @@ class _FakeActionFailed(Exception):
 
 
 class _StubBot:
-    def __init__(self, self_id: str = "10001", raise_exc: Exception | None = None) -> None:
+    def __init__(
+        self, self_id: str = "10001", raise_exc: Exception | None = None
+    ) -> None:
         self.self_id = self_id
         self.calls: list[tuple[str, dict]] = []
         self._raise = raise_exc
@@ -43,6 +45,12 @@ class _StubBot:
         self.calls.append((action, kwargs))
         if self._raise is not None:
             raise self._raise
+        return {}
+
+    async def get_group_member_info(
+        self, *, group_id: int, user_id: int, no_cache: bool = False
+    ) -> dict:
+        _ = (group_id, user_id, no_cache)
         return {}
 
 

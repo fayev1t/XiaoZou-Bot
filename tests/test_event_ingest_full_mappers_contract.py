@@ -3,8 +3,10 @@
 Verifies:
 - Every shipped mapper accepts the expected napcat post_type / sub_type / notice_type.
 - Every shipped mapper emits the correct external.* type, scope, and visibility.
-- idempotency_key follows the contract construction rules (EventIngest契约.md §4.1).
-- build_default_registry() covers the full target set (事件系统设计.md §4.1).
+- idempotency_key follows the contract construction rules
+  (开发文档/v2.0/02-事件接入与存储底座.md).
+- build_default_registry() covers the full target set
+  (开发文档/v2.0/02-事件接入与存储底座.md).
 
 Pure static + duck-typed fakes; no DB, no nonebot required.
 """
@@ -100,7 +102,7 @@ class PrivateMessageMapperTests(unittest.TestCase):
         self.assertIn("nickname", p.payload["sender"])
 
     def test_segments_prefer_original_message(self) -> None:
-        # 与 GroupMessageMapper 同一契约（EventIngest契约.md §3.1）：
+        # 与 GroupMessageMapper 同一契约（开发文档/v2.0/02-事件接入与存储底座.md）：
         # segments 取适配器改写前的 original_message，回退 message。
         event = _ev(
             post_type="message",
@@ -126,8 +128,9 @@ class PrivateMessageMapperTests(unittest.TestCase):
         )
 
     def test_reply_segment_enriched_from_adapter_reply(self) -> None:
-        # 与 GroupMessageMapper 共用 enrich_reply_segments（EventIngest契约
-        # §6.4）；私聊侧冒烟：quoted 落键 + from_self 判定。
+        # 与 GroupMessageMapper 共用 enrich_reply_segments
+        # （开发文档/v2.0/02-事件接入与存储底座.md）；私聊侧冒烟：quoted 落键 +
+        # from_self 判定。
         event = _ev(
             post_type="message",
             message_type="private",
@@ -268,7 +271,8 @@ class PokeMapperTests(unittest.TestCase):
 
     def test_action_extracted_from_napcat_raw_info(self) -> None:
         # napcat 扩展 raw_info：type=="nor" 的 txt 依次是动作文案与后缀
-        # （qq/img 段是头像与跳链，无文本语义）。契约：事件系统设计 §4.1。
+        # （qq/img 段是头像与跳链，无文本语义）。契约：
+        # 开发文档/v2.0/02-事件接入与存储底座.md。
         p = PokeMapper().map(
             _ev(
                 post_type="notice",
@@ -573,11 +577,11 @@ class RegistryCoverageTests(unittest.TestCase):
             ({"post_type": "notice", "notice_type": "group_recall", "message_id": 1,
               "group_id": 1, "user_id": 1, "operator_id": 1},
              "external.notice.group_recall"),
-            ({"post_type": "notice", "notice_type": "group_increase", "sub_type": "approve",
-              "group_id": 1, "user_id": 1, "operator_id": 1},
+            ({"post_type": "notice", "notice_type": "group_increase",
+              "sub_type": "approve", "group_id": 1, "user_id": 1, "operator_id": 1},
              "external.notice.group_increase"),
-            ({"post_type": "notice", "notice_type": "group_decrease", "sub_type": "leave",
-              "group_id": 1, "user_id": 1, "operator_id": 1},
+            ({"post_type": "notice", "notice_type": "group_decrease",
+              "sub_type": "leave", "group_id": 1, "user_id": 1, "operator_id": 1},
              "external.notice.group_decrease"),
             ({"post_type": "notice", "notice_type": "group_admin", "sub_type": "set",
               "group_id": 1, "user_id": 1}, "external.notice.group_admin"),
@@ -589,7 +593,8 @@ class RegistryCoverageTests(unittest.TestCase):
             ({"post_type": "notice", "notice_type": "notify", "sub_type": "poke",
               "group_id": 1, "user_id": 1, "target_id": 2}, "external.notice.poke"),
             ({"post_type": "notice", "notice_type": "notify", "sub_type": "lucky_king",
-              "group_id": 1, "user_id": 1, "target_id": 2}, "external.notice.lucky_king"),
+              "group_id": 1, "user_id": 1, "target_id": 2},
+             "external.notice.lucky_king"),
             ({"post_type": "notice", "notice_type": "notify", "sub_type": "honor",
               "group_id": 1, "user_id": 1, "honor_type": "x"},
              "external.notice.honor"),
@@ -633,7 +638,8 @@ class RegistryCoverageTests(unittest.TestCase):
         self.assertIsNone(
             registry.find(ev),
             "heartbeat must NOT be in the registry; it is handled via a "
-            "bypass that writes runtime_data/napcat_heartbeat.json (EventIngest契约.md §7.1)",
+            "bypass that writes runtime_data/napcat_heartbeat.json "
+            "(开发文档/v2.0/02-事件接入与存储底座.md)",
         )
 
 

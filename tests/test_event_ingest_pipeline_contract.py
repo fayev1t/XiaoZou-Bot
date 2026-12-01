@@ -3,8 +3,7 @@
 Static + fake-driven. Does NOT require nonebot, asyncpg, or a live DB.
 
 Contract sources:
-- 开发文档/v2.0/EventIngest契约.md
-- 开发文档/v2.0/事件系统设计.md
+- 开发文档/v2.0/02-事件接入与存储底座.md
 """
 
 from __future__ import annotations
@@ -107,7 +106,7 @@ class GroupMessageMapperContractTests(unittest.TestCase):
         # nonebot v11 适配器分发前会原地改写 event.message（_check_reply 删
         # reply 段与紧随的 @bot 段、_check_at_me 剥首/尾 @bot 段），
         # original_message 才是 napcat 真实上报的完整段数组——契约
-        # EventIngest契约.md §3.1。
+        # 开发文档/v2.0/02-事件接入与存储底座.md。
         original = [
             SimpleNamespace(type="reply", data={"id": "8888"}),
             SimpleNamespace(type="at", data={"qq": "10000"}),
@@ -137,7 +136,8 @@ class GroupMessageMapperContractTests(unittest.TestCase):
         self.assertEqual(partial.payload["segments"], expected)
 
     def test_reply_segment_enriched_from_adapter_resolved_reply(self) -> None:
-        # EventIngest契约.md §4：适配器已解析的 event.reply（分发前 get_msg
+        # 开发文档/v2.0/02-事件接入与存储底座.md：适配器已解析的 event.reply（分发前
+        # get_msg
         # 的产物）固化进首个 reply 段顶层 quoted 键——被引消息滚出投影窗口后
         # from_*/excerpt 不再丢失。子键"有才落键"。
         original = [

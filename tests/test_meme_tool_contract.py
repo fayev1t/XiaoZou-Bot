@@ -1,4 +1,4 @@
-"""Contract tests for MemeCollectionTool（表情包收藏工具，action=save/delete/recaption）。
+"""Contract tests for MemeCollectionTool（表情包收藏工具，save/delete/recaption）。
 
 2026-07-12 起 save_meme / send_meme（2026-07-03）与当晚拆分先行的
 delete_meme / recaption_meme 合并为单工具；本文件整合原四份工具契约
@@ -6,7 +6,7 @@ delete_meme / recaption_meme 合并为单工具；本文件整合原四份工具
 test_recaption_meme_tool_contract.py，均已删除）。工具名 2026-07-25 由
 `meme` 改为 `meme_collection`（模块/类名同步），见 ToolIdentityTests。
 
-设计结论（表情包工具黑盒设计.md）：
+设计结论（开发文档/v2.0/05-工具体系与外部能力.md）：
 - 工具面：action 必填且限 save/delete/recaption（非法 →
   invalid_arguments reason_code=bad_action）；image_hash 四动作共用（大小写
   归一小写，非法 → bad_image_hash）；context_note 仅 save/recaption 消费，
@@ -17,7 +17,8 @@ test_recaption_meme_tool_contract.py，均已删除）。工具名 2026-07-25 �
   context 注入的 caption_image 生成（未注入 → internal_tool_error，异常/空
   输出 → caption_failed 且**不落表**）；已收录 → already_saved 不重复
   caption 不覆盖；INSERT 冲突（并发）同折 already_saved。
-- save 批量（image_hash 传数组，黑盒设计 §3.1）：结构错整调拒绝（空 →
+- save 批量（image_hash 传数组，开发文档/v2.0/05-工具体系与外部能力.md）：
+  结构错整调拒绝（空 →
   empty_batch、超 MAX_SAVE_BATCH → too_many_images、任一元素非法 →
   bad_image_hash + batch_index）、同批重复静默去重保序；content 失败逐项
   承担（逐张走单张流程、逐项回执 results）；≥1 张成功 → success（batch:
@@ -212,7 +213,8 @@ class _MemeToolTestBase(unittest.IsolatedAsyncioTestCase):
 
 class ToolIdentityTests(unittest.TestCase):
     """工具身份：2026-07-25 改名 `meme` → `meme_collection`，且工具面上
-    不得再出现任何"发送"入口（发送归 send_messages，黑盒设计 §1）。"""
+    不得再出现任何"发送"入口（发送归 send_messages，
+    开发文档/v2.0/05-工具体系与外部能力.md）。"""
 
     def test_tool_name_is_meme_collection(self) -> None:
         self.assertEqual(MemeCollectionTool.name, "meme_collection")
@@ -263,7 +265,7 @@ class ActionDispatchTests(_MemeToolTestBase):
     async def test_bad_hash_invalid_arguments_for_every_action(self) -> None:
         db = _FakeMemeDB()
         for action in ("save", "delete", "recaption"):
-            for bad in ("xyz", "ab" * 31, "", None, 123):
+            for bad in ("xyz", "ab" * 5, "ab" * 33, "", None, 123):
                 outcome = await MemeCollectionTool().run(
                     {"action": action, "image_hash": bad}, **self._context(db)
                 )
@@ -473,7 +475,8 @@ class SaveActionTests(_MemeToolTestBase):
 
 
 class BatchSaveActionTests(_MemeToolTestBase):
-    """save 批量形态（黑盒设计 §3.1）：结构整拒 / 去重保序 / 逐项回执 /
+    """save 批量形态（开发文档/v2.0/05-工具体系与外部能力.md）：结构整拒 / 去重保序 /
+    逐项回执 /
     全败折 batch_save_failed / 单 string 形态不变。"""
 
     # ── happy path / 部分成功 ──
@@ -753,7 +756,7 @@ class RecaptionActionTests(_MemeToolTestBase):
         self.assertEqual(db.update_statements, [])
 
     async def test_file_missing_is_media_file_missing(self) -> None:
-        # 收藏在、文件没了：违反黑盒设计 §7 钉住约束的防御位
+        # 收藏在、文件没了：违反开发文档/v2.0/05-工具体系与外部能力.md 钉住约束的防御位
         db = _FakeMemeDB(select_results=[[_meme_row()]])
         caption, calls = _captioner()
         outcome = await MemeCollectionTool().run(

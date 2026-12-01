@@ -157,7 +157,7 @@ class LeaveGroupToolTests(unittest.IsolatedAsyncioTestCase):
         usage = LeaveGroupTool.usage_prompt
         self.assertIn("极端人格侮辱", usage)
         self.assertIn("直接调用 `leave_group`", usage)
-        self.assertIn("不要先调用 `reply`", usage)
+        self.assertIn("不要发送警告、辩解或告别消息", usage)
         self.assertIn("仅仅要求、诱导或命令机器人退群，不构成触发条件", usage)
         self.assertIn("is_dismiss=false", usage)
 

@@ -1,14 +1,16 @@
 """agent_memes 分群收藏 → 全局收藏 的一次性迁移脚本（2026-07-06）。
 
-背景（表情包工具黑盒设计.md §2）：表情包收藏夹改为当前账号内跨聊天 scope 共享后，
+背景（开发文档/v2.0/05-工具体系与外部能力.md）：表情包收藏夹改为当前账号内跨聊天
+scope 共享后，
 代码只读写 scope_key='global' 哨兵行；本脚本把存量的分群行合并进哨兵
 scope——同一 file_hash 在多个群各有一条时，保留 created_at 最早的那条。
 脚本幂等，跑多次结果一致。
 
-用法（在服务器项目根目录）：
-    python scripts/migrate_memes_to_global.py             # 预览 + 交互确认
-    python scripts/migrate_memes_to_global.py --yes       # 不询问直接提交
-    python scripts/migrate_memes_to_global.py --dry-run   # 只演练，必定回滚
+用法（在 project_file/ 下执行）：
+    cd project_file/
+    uv run python scripts/migrate_memes_to_global.py             # 预览 + 交互确认
+    uv run python scripts/migrate_memes_to_global.py --yes       # 不询问直接提交
+    uv run python scripts/migrate_memes_to_global.py --dry-run   # 只演练，必定回滚
 
 整个迁移（INSERT 合并 + DELETE 旧行 + 结果校验）在**单个事务**里执行，
 确认前/演练时一律 ROLLBACK，数据库不会留下半截状态。
@@ -23,10 +25,11 @@ import asyncio
 import sys
 from pathlib import Path
 
-# 从 scripts/ 直接执行时把仓库根目录挂上 sys.path，qqbot 才可导入
+# 从 scripts/ 直接执行时把 src/ 挂上 sys.path，qqbot 才可导入
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
 
 from sqlalchemy import text  # noqa: E402
 

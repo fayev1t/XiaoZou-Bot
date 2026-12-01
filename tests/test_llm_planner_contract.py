@@ -129,7 +129,7 @@ class PlannerEnvelopeTests(unittest.TestCase):
         self.assertNotIn("<rejected-program>", rendered)
 
     def test_header_no_longer_carries_group_role(self) -> None:
-        """2026-08-21（渲染格式表 §一①、§八1）：群角色是**群信息**，下沉进
+        """2026-08-21（开发文档/v2.0/03-上下文投影与记忆.md）：群角色是**群信息**，下沉进
         ``<background>`` 事实事件，头部不再渲染它。
 
         ``DecisionContext.bot_role`` 本身没删 —— 工具层与快照仍要读它；删的只是
@@ -231,7 +231,8 @@ class EnvelopeCacheLayoutTests(unittest.TestCase):
     def test_task_note_body_cannot_reach_column_zero(self) -> None:
         """正文整体缩进两空格，包括第一行。
 
-        格式表 §三2 的样例把正文画在列 0；这里有意不照抄——列 0 是渲染器的，
+        开发文档/v2.0/03-上下文投影与记忆.md 的样例把正文画在列 0；这里有意不照抄——列
+        0 是渲染器的，
         正文写着 `## 时间线` 就能凭空长出一个节头。便签里完全可能抄进别人的
         原话，所以按通则三缩进。
         """

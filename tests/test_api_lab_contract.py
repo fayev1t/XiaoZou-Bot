@@ -5,10 +5,9 @@
 1. 实验台与生产互不相交：main_test 不加载 startup / v2_main；api_lab 与
    main_test 不 import DB / LLM / scheduler / services 栈 —— 保证实验动作
    零入库、agent loop 不会被实验台拉起。
-2. main_test 自带适配器注册（register_adapter）—— 生产靠 nb run 读
-   pyproject 注册，本入口必须独立于 nb-cli 可跑。
-3. plugins_test 目录不在 ``[tool.nonebot]`` 的 plugin_dirs 中、api_lab 不
-   存在于 qqbot/plugins/ —— nb run 的生产实例永远不会自动加载实验台插件。
+2. main_test 自带适配器注册（register_adapter）。它不走生产入口，必须自己注册。
+3. 生产入口的 PLUGIN_MODULES 不加载 plugins_test，api_lab 也不在
+   src/qqbot/plugins/ 里。生产实例不会带上实验台插件。
 4. api_lab 关键观测面存在：事件四通道 tap、SUPERUSER 门、set_group_kick
    快捷验证、JSONL 转储。
 
@@ -22,7 +21,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE_DIR = ROOT / "qqbot"
+PACKAGE_DIR = ROOT / "src" / "qqbot"
 MAIN_TEST = PACKAGE_DIR / "main_test.py"
 API_LAB = PACKAGE_DIR / "plugins_test" / "api_lab.py"
 PLUGINS_TEST_INIT = PACKAGE_DIR / "plugins_test" / "__init__.py"
@@ -59,7 +58,7 @@ class MainTestEntryTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"missing {path}")
 
     def test_registers_adapter_itself(self) -> None:
-        """生产入口靠 nb run 注册适配器；main_test 必须自己 register_adapter。"""
+        """main_test 不走生产入口，必须自己 register_adapter。"""
         self.assertIn("register_adapter", self.source)
         self.assertIn("OneBotV11Adapter", self.source)
 
@@ -88,10 +87,12 @@ class ApiLabIsolationTests(unittest.TestCase):
                     f"api_lab.py must not import {mod}",
                 )
 
-    def test_outside_nb_run_plugin_dirs(self) -> None:
-        """plugins_test 不能进 plugin_dirs，否则 nb run 生产实例会带上实验台。"""
+    def test_outside_production_entry(self) -> None:
+        """生产入口只加载 PLUGIN_MODULES，不能把实验台带进去。"""
+        main = (PACKAGE_DIR / "__main__.py").read_text(encoding="utf-8")
         pyproject = PYPROJECT.read_text(encoding="utf-8")
-        self.assertIn('plugin_dirs = ["qqbot/plugins"]', pyproject)
+        self.assertNotIn("plugins_test", main)
+        self.assertNotIn("plugin_dirs", pyproject)
         self.assertNotIn("plugins_test", pyproject)
 
     def test_not_in_production_plugins_dir(self) -> None:

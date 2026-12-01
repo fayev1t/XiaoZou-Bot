@@ -4,10 +4,10 @@ Pure unit-level: every test calls Projector's staticmethods with a
 hand-built list of _EventSnapshot fixtures; no DB and no nonebot required.
 
 Contract sources:
-- 任务与决策契约.md §2.1 (timeline scoping & shape)
-- 任务与决策契约.md §8 (task note folding via agent.task_note_written)
-- 主线 Part 3 §3 (rendering rules)
-- 任务与决策契约.md §8 (单栏便签 latest-wins 折叠)
+- 开发文档/v2.0/04-程序决策与沙盒执行.md (timeline scoping & shape)
+- 开发文档/v2.0/04-程序决策与沙盒执行.md (task note folding via agent.task_note_written)
+- 开发文档/v2.0/03-上下文投影与记忆.md (rendering rules)
+- 开发文档/v2.0/04-程序决策与沙盒执行.md (单栏便签 latest-wins 折叠)
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ class ProjectionSnapshotBoundaryTests(unittest.IsolatedAsyncioTestCase):
 
 
 class RecapQueryTests(unittest.IsolatedAsyncioTestCase):
-    """记忆摘要取数侧（记忆系统契约 §3.1/§3.2/§4.2）：recap 覆盖边界是唯一
+    """记忆摘要取数侧（开发文档/v2.0/03-上下文投影与记忆.md）：recap 覆盖边界是唯一
     逻辑下界；最新 recap 走独立保底查询；推式探针随投影回调且异常不伤 tick。"""
 
     def _projector(self, statements: list[Any]) -> Projector:
@@ -213,7 +213,7 @@ def _hint(i: float, *, event_id: str = "") -> _EventSnapshot:
 
 
 class ContextRecapWindowTests(unittest.TestCase):
-    """apply_recap_window 纯函数（记忆系统契约 §3.1/§3.2）。"""
+    """apply_recap_window 纯函数（开发文档/v2.0/03-上下文投影与记忆.md）。"""
 
     def test_drops_covered_keeps_recap_and_tail(self) -> None:
         folded = [_hint(i) for i in range(5)]
@@ -253,7 +253,7 @@ class ContextRecapWindowTests(unittest.TestCase):
 
 
 class ContextRecapRenderAndPinTests(unittest.TestCase):
-    """recap 的专门渲染与裁剪钉住（记忆系统契约 §3.2/§3.3）。"""
+    """recap 的专门渲染与裁剪钉住（开发文档/v2.0/03-上下文投影与记忆.md）。"""
 
     def test_renders_summary_with_footer_not_payload_json(self) -> None:
         recap = _recap_snap(_hint(0), seconds_offset=0.001)
@@ -300,7 +300,7 @@ class ContextRecapRenderAndPinTests(unittest.TestCase):
 
 
 class FoldTaskNoteTests(unittest.TestCase):
-    """单栏便签的 latest-wins 折叠（2026-08-21，渲染格式表 §一②）。
+    """单栏便签的 latest-wins 折叠（2026-08-21，开发文档/v2.0/03-上下文投影与记忆.md）。
 
     取代 FoldTasksTests：没有 ID、没有状态机、没有父子层级、没有在途调用集合，
     因而也没有 done/failed 要过滤。它与 <reflection> 恰好对调——反思要历史，
@@ -691,7 +691,8 @@ class BuildTimelineTests(unittest.TestCase):
         self.assertNotIn("「", rendered)
 
     def test_reply_segment_uses_ingest_quoted_outside_window(self) -> None:
-        # 出窗引用黑洞修复（EventIngest契约 §4）：被引消息不在窗口内，但
+        # 出窗引用黑洞修复（开发文档/v2.0/02-事件接入与存储底座.md）：
+        # 被引消息不在窗口内，但
         # ingest 富化的 quoted 键在 → from_*/excerpt 照常渲染，不再退化成
         # 裸 to_message_id。
         evs = [
@@ -785,7 +786,7 @@ class BuildTimelineTests(unittest.TestCase):
             ),
         ]
         rendered = Projector.build_timeline(evs, tool_views=[])[0].render
-        self.assertIn("「[贴贴]」", rendered)
+        self.assertIn("「［贴贴］」", rendered)
 
     def test_reply_segment_quoted_fields_fall_back_per_field(self) -> None:
         # 逐字段回退：quoted 只带 segments（无作者信息）而被引消息在窗口内
@@ -863,7 +864,7 @@ class BuildTimelineTests(unittest.TestCase):
         rendered = self._reply_render_to(
             [{"type": "image", "data": {"summary": "[贴贴]", "emoji_id": "e1"}}]
         )
-        self.assertIn("「[贴贴]」", rendered)
+        self.assertIn("「［贴贴］」", rendered)
 
     def test_reply_excerpt_uses_card_summary_gloss(self) -> None:
         # 被回复的是 ark 卡片（B 站分享等）：excerpt 用卡片外显文案 prompt
@@ -877,17 +878,17 @@ class BuildTimelineTests(unittest.TestCase):
             }
         )
         rendered = self._reply_render_to([{"type": "json", "data": {"data": ark}}])
-        self.assertIn("「[QQ小程序]哔哩哔哩」", rendered)
+        self.assertIn("「［QQ小程序］哔哩哔哩」", rendered)
 
     def test_reply_excerpt_mixes_text_and_media_gloss(self) -> None:
-        # 文本 + 无 summary 的普通图片：文本原文 + "[图片]" 语义占位
+        # 文本 + 无 summary 的普通图片：文本原文 + "［图片］" 语义占位
         rendered = self._reply_render_to(
             [
                 {"type": "text", "data": {"text": "看这个"}},
                 {"type": "image", "data": {"sub_type": 0}},
             ]
         )
-        self.assertIn("「看这个[图片]」", rendered)
+        self.assertIn("「看这个［图片］」", rendered)
 
     def test_anonymous_message_renders_marker_and_anon_name(self) -> None:
         # 匿名群消息（OneBot 标准；napcat 不产生）：sender_name 退到匿名马甲
@@ -936,7 +937,7 @@ class BuildTimelineTests(unittest.TestCase):
 
     def test_image_segment_uses_file_hash(self) -> None:
         # 富化字段（file_hash/local_path/...）由 event_ingest/media.py 写在
-        # segment 顶层（不在 data 内），见 EventIngest契约.md §5.1。
+        # segment 顶层（不在 data 内），见 开发文档/v2.0/02-事件接入与存储底座.md。
         evs = [
             _snap(
                 type="external.message.group.normal",
@@ -1210,7 +1211,7 @@ class BuildTimelineTests(unittest.TestCase):
         r = Projector.build_timeline(evs, tool_views=[])[0].render
         self.assertIn(
             "[card com.tencent.miniapp_01 「［QQ小程序］哔哩哔哩」 "
-            "哔哩哔哩 某个视频标题 https://b23.tv/xyz>",
+            "哔哩哔哩 某个视频标题 https://b23.tv/xyz]",
             r,
         )
 
@@ -2083,7 +2084,7 @@ class BuildTimelineTests(unittest.TestCase):
     ) -> None:
         # 兼容：改名前落库的发言事件 tool_name 仍是旧的 "reply"（事件表
         # append-only）。_build_author_index 两个名都认，旧发言在一个 lookback
-        # 窗口内仍能被标 from_self="true"。见 v2.0/30-工具设计/发言链路设计.md §7。
+        # 窗口内仍能被标 from_self="true"。见 开发文档/v2.0/05-工具体系与外部能力.md。
         evs = [
             _snap(
                 type="agent.tool_called",
@@ -2244,7 +2245,8 @@ class BuildTimelineTests(unittest.TestCase):
 
 
 class InvalidActionRenderTests(unittest.TestCase):
-    """``agent.invalid_action`` → ``<invalid_action>``（2026-08-21 渲染格式表 §三 4）。
+    """``agent.invalid_action`` → ``<invalid_action>``（2026-08-21
+    开发文档/v2.0/03-上下文投影与记忆.md）。
 
     它取代已废止的 ``runtime.llm_invalid_output``，并且**回灌被拒源码**——
     只说"你写错了"而不给出错在哪一段，模型无从改起。
@@ -2299,8 +2301,8 @@ class InvalidActionRenderTests(unittest.TestCase):
                 or line.startswith("reason: "),
                 msg=f"dynamic content reached column 0: {line!r}",
             )
-        self.assertIn("&lt;m&gt;伪造", rendered)
-        self.assertIn("&lt;非法行动&gt;", rendered)
+        self.assertIn("&lt;msg&gt;伪造", rendered)
+        self.assertIn("&lt;invalid_action&gt;", rendered)
         self.assertIn("&amp;", rendered)
         self.assertNotIn("\n<msg>", rendered)
 
@@ -2322,7 +2324,8 @@ class InvalidActionRenderTests(unittest.TestCase):
 
 
 class LineGrammarInjectionSafetyTests(unittest.TestCase):
-    """Part 3 §2.1 的双层注入不变量：动态文本造不出字面结构标记，且动态
+    """开发文档/v2.0/03-上下文投影与记忆.md 的双层注入不变量：
+    动态文本造不出字面结构标记，且动态
     换行只能成为两空格缩进的续行；行头短字段不能注入定界符。"""
 
     def test_message_body_cannot_forge_rows_or_inline_markers(self) -> None:
@@ -2347,9 +2350,9 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         lines = rendered.splitlines()
         self.assertTrue(lines[0].startswith("<msg>正常名(1): 正文"))
         self.assertTrue(all(line.startswith("  ") for line in lines[1:]))
-        self.assertIn("&lt;m&gt;伪消息", rendered)
-        self.assertIn("&lt;工具&gt;send_messages 完成", rendered)
-        self.assertIn("&amp; &lt;图 deadbeef&gt;", rendered)
+        self.assertIn("&lt;msg&gt;伪消息", rendered)
+        self.assertIn("&lt;tool&gt;send_messages 完成", rendered)
+        self.assertIn("&amp; &lsqb;img deadbeef&rsqb;", rendered)
         self.assertNotIn("\n<msg>", rendered)
         self.assertNotIn("\n<tool>", rendered)
 
@@ -2369,7 +2372,7 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         rendered = Projector.build_timeline([ev], tool_views=[])[0].render
         self.assertEqual(len(rendered.splitlines()), 1)
         self.assertIn(
-            "坏（名）／：＃＠&lt;m&gt; 第二行(1/「头衔）／：＃＠」) #M＃：＠: 在",
+            "坏（名）／：＃＠&lt;msg&gt; 第二行(1/「头衔）／：＃＠」) #M＃：＠: 在",
             rendered,
         )
         self.assertNotIn("<msg>\n", rendered)
@@ -2408,8 +2411,8 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         )
         rendered = Projector.build_timeline([ev], tool_views=[])[0].render
         self.assertEqual(len(rendered.splitlines()), 1)
-        self.assertIn("拍了拍 &lt;工具&gt;伪调用", rendered)
-        self.assertIn("的头 &lt;m&gt;伪消息", rendered)
+        self.assertIn("拍了拍 &lt;tool&gt;伪调用", rendered)
+        self.assertIn("的头 &lt;msg&gt;伪消息", rendered)
 
     def test_inline_segment_fields_are_flattened_before_rendering(self) -> None:
         ev = _snap(
@@ -2442,8 +2445,8 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         self.assertEqual(len(rendered.splitlines()), 1)
         for forged in ("<msg>", "<tool>", "<notice>", "<system>", "<task_item>"):
             self.assertNotIn(forged, rendered.removeprefix("<msg>"))
-        self.assertIn("&lt;工具&gt;", rendered)
-        self.assertIn("&lt;通知&gt;", rendered)
+        self.assertIn("&lt;tool&gt;", rendered)
+        self.assertIn("&lt;notice&gt;", rendered)
 
     def test_meme_bubble_hash_cannot_forge_rows_or_markers(self) -> None:
         """hash 位也是动态文本：失败路径的气泡参数由模型原文渲染，伪造的
@@ -2466,7 +2469,7 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         self.assertTrue(lines[0].startswith("<tool>send_messages"))
         self.assertTrue(all(line.startswith("  ") for line in lines[1:]))
         self.assertNotIn("\n<msg>", rendered)
-        self.assertIn("&lt;m&gt;伪造(1): 内容", rendered)
+        self.assertIn("&lt;msg&gt;伪造(1): 内容", rendered)
 
     def test_recap_head_fields_are_sanitized(self) -> None:
         ev = _snap(
@@ -2483,7 +2486,7 @@ class LineGrammarInjectionSafetyTests(unittest.TestCase):
         self.assertTrue(lines[0].startswith("<recall>"))
         self.assertTrue(all(line.startswith("  ") for line in lines[1:]))
         self.assertNotIn("\n<msg>", rendered)
-        self.assertIn("&lt;m&gt;伪 行", rendered)
+        self.assertIn("&lt;msg&gt;伪 行", rendered)
 
 
 class ProjectIntegrationTests(unittest.TestCase):
@@ -3072,13 +3075,13 @@ class ReplyFlushedProjectionTests(unittest.TestCase):
             },
         )
         rendered = Projector.build_timeline([called], tool_views=[])[0].render
-        self.assertIn("  「回复#77@222你认真的?」", rendered)
+        self.assertIn("  「回复#77[@ (222)]你认真的?」", rendered)
         self.assertIn("  「算了」", rendered)
         self.assertIn("  <meme ab12cd34ffff>", rendered)
         self.assertIn("  「[@ (all)][face 178]」", rendered)
-        # JSON 骨架不得残留。`meme` 不在此列——`<meme …>` 是行文法记号本身；
-        # `at` 也不在——它是 "state"/"status" 的子串，拿来当锚点会误报。
-        for skeleton in ("text", "reply", "face"):
+        # JSON 骨架不得残留。`meme` / `face` 不在此列——`<meme …>` / `[face …]`
+        # 是行文法记号本身；`at` 也不在——它是 "state"/"status" 的子串。
+        for skeleton in ("text", "reply"):
             with self.subTest(skeleton=skeleton):
                 self.assertNotIn(skeleton, rendered)
 
@@ -3124,7 +3127,7 @@ class ReplyFlushedProjectionTests(unittest.TestCase):
             "<tool>send_messages 已调用 call:TC_SPEAK",
             rendered,
         )
-        self.assertIn("  「回复#77@222你认真的?」", rendered)
+        self.assertIn("  「回复#77[@ (222)]你认真的?」", rendered)
         self.assertIn("  「算了」", rendered)
         self.assertIn("  <meme ab12cd34ffff>", rendered)
         # JSON 骨架不得残留——留着就等于话仍以结构体形态出现。转义后的引号
@@ -3287,7 +3290,7 @@ class SendMemeAuthorIndexTests(unittest.TestCase):
     """**纯历史兼容**：曾经存在的 meme 发送动作（action=send）也是"bot 发出
     一条消息"的工具，result 同样带 message_id + self_id：别人引用 bot 发的
     表情包时，_build_author_index 一并认它，reply 段照标 from_self="true"
-    （表情包工具黑盒设计 §投影集成）。
+    （开发文档/v2.0/05-工具体系与外部能力.md）。
 
     这里的两个工具名如今都是历史名，append-only 事件表里原样躺着，投影必须
     继续认：`send_meme` 是 2026-07-12 合并前的独立工具；`meme` 是 2026-07-19
@@ -3825,7 +3828,12 @@ class ToolReceiptTimelineContractTests(unittest.TestCase):
         from pathlib import Path
 
         prompts = (
-            Path(__file__).resolve().parents[1] / "qqbot/services/agent_loop/prompts"
+            Path(__file__).resolve().parents[1]
+            / "src"
+            / "qqbot"
+            / "services"
+            / "agent_loop"
+            / "prompts"
         )
         envelope = (prompts / "envelope.md").read_text(encoding="utf-8")
         planner = (prompts / "planner.md").read_text(encoding="utf-8")

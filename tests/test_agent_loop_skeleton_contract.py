@@ -49,7 +49,7 @@ from qqbot.services.agent_loop.tool_registry import (
 class _FakeIdlePlanner:
     """空程序 planner：只验证循环接线（events → tick → events），不碰 LLM。
 
-    原为生产包里的 qqbot/services/agent_loop/planner.py::FakeIdlePlanner，
+    原为生产包里的 src/src/qqbot/services/agent_loop/planner.py::FakeIdlePlanner，
     2026-07-31 迁入测试——它从来没有生产消费者，LoopSupervisor 装的是
     LLMPlanner。按本目录惯例内联在用到它的测试文件里，不建共享 fixture 模块。
     """
@@ -211,6 +211,33 @@ class _DecisionLookupSession(_RecordingSession):
                 if row.causation_id == causation_id and row.type in mentioned
             ]
             return _SelectResult(hits)
+        if _bind(params, "payload") == "program_hash":
+            target_hash = next(
+                (
+                    value
+                    for key, value in params.items()
+                    if (key == "param" or key.startswith("param_"))
+                    and isinstance(value, str)
+                ),
+                None,
+            )
+            scope = _bind(params, "scope")
+            group_id = _bind(params, "group_id")
+            user_id = _bind(params, "user_id")
+            hits = []
+            for row in reversed(rows):
+                if row.type != "agent.decision_emitted":
+                    continue
+                if row.payload.get("program_hash") != target_hash:
+                    continue
+                if scope is not None and row.scope != scope:
+                    continue
+                if group_id is not None and row.group_id != group_id:
+                    continue
+                if user_id is not None and row.user_id != user_id:
+                    continue
+                hits.append(row)
+            return _SelectResult(hits[:1])
         if isinstance(event_id, str):
             scope = _bind(params, "scope")
             group_id = _bind(params, "group_id")
@@ -263,9 +290,9 @@ class _ProposeThenCommitPlanner:
         if len(decisions) == 1:
             if self._delay_commit:
                 await asyncio.sleep(self._delay_commit)
-            event_id = decisions[0].get("event_id")
+            program_hash = (decisions[0].get("payload") or {}).get("program_hash")
             return DecisionOutput(
-                program=f'execute_program(program_hash="{event_id}")'
+                program=f'execute_program(program_hash="{program_hash}")'
             )
         return DecisionOutput(program="# nothing left to do")
 
@@ -381,8 +408,8 @@ class AgentLoopSkeletonTickTests(unittest.IsolatedAsyncioTestCase):
 
         2026-08-02 删除 `<message unseen="true">` 后本条护栏**不随之取消**：
         decision_emitted 虽不再投影、也不再充当水位线，但它与同拍
-        ``tool_called`` 意图必须同刻，后者要进入时间线（事件系统设计.md
-        §时间戳约束）。
+        ``tool_called`` 意图必须同刻，后者要进入时间线
+        （开发文档/v2.0/02-事件接入与存储底座.md）。
         """
         captured: list[Any] = []
         loop = AgentLoop(
@@ -421,11 +448,14 @@ class AgentLoopSkeletonTickTests(unittest.IsolatedAsyncioTestCase):
         terminal = by_type["agent.program_completed"]["occurred_at"]
         self.assertGreaterEqual(terminal, decision)
 
-    async def test_effect_intent_timestamp_is_tick_start_not_write_time(self) -> None:
-        """``tool_called.occurred_at`` 锚定**裁决拍**的投影时刻，不是写入时刻。
+    async def test_effect_intent_timestamp_uses_actual_clock_not_commit_tick_start(
+        self,
+    ) -> None:
+        """``tool_called.occurred_at`` 取实际执行落库时刻，不再回填裁决拍投影时刻。
 
         提案拍只落库，不写 ``tool_called``。指名执行的那一拍才入队，Runner
-        用那一拍的 ``context.now`` 当意图时间；correlation 仍归被引用的提案。
+        执行工具调用时以实际时钟记录 ``tool_called``；causation / correlation
+        仍归被引用的提案，并携带 ``dispatch_event_id`` 与 ``program_hash``。
         """
         captured: list[Any] = []
         registry = ToolRegistry()
@@ -489,10 +519,18 @@ class AgentLoopSkeletonTickTests(unittest.IsolatedAsyncioTestCase):
             if item.get("type") == "runtime.tick_ended"
             and item.get("correlation_id") == commit_corr
         )
-        self.assertEqual(called["occurred_at"], commit["occurred_at"])
+        self.assertGreaterEqual(
+            (called["occurred_at"] - commit["occurred_at"]).total_seconds(),
+            delay,
+        )
         self.assertEqual(called["causation_id"], proposal["event_id"])
         self.assertEqual(called["correlation_id"], proposal["correlation_id"])
-        self.assertLessEqual(called["occurred_at"], commit_started["occurred_at"])
+        self.assertEqual(called["payload"]["dispatch_event_id"], commit["event_id"])
+        self.assertEqual(
+            called["payload"]["program_hash"],
+            proposal["payload"]["program_hash"],
+        )
+        self.assertGreaterEqual(called["occurred_at"], commit_started["occurred_at"])
         self.assertGreaterEqual(result["occurred_at"], called["occurred_at"])
         self.assertGreaterEqual(
             (commit_ended["occurred_at"] - commit["occurred_at"]).total_seconds(),
@@ -814,7 +852,7 @@ class SupervisorSilenceArmingTests(unittest.IsolatedAsyncioTestCase):
 
 
 class MemoryCompactorWiringTests(unittest.IsolatedAsyncioTestCase):
-    """记忆压缩器接线（记忆系统契约 §4.1/§4.2）：开关默认关 = 不构造；
+    """记忆压缩器接线（开发文档/v2.0/03-上下文投影与记忆.md）：开关默认关 = 不构造；
     打开 = start 挂起等待触顶 + 投影装探针 + stop 收掉；未启用时 notify
     安全 no-op。"""
 
@@ -1059,7 +1097,8 @@ class _FailingEffect(BaseTool):
 
 
 class ContinuationMaxTicksResolverTests(unittest.TestCase):
-    """``AGENT_CONTINUATION_MAX_TICKS`` 解析（任务与决策契约 §1.2）。"""
+    """``AGENT_CONTINUATION_MAX_TICKS`` 解析（开发文档/v2.0/04-程序决策与沙盒执行.md）
+    。"""
 
     def _resolve(self, raw: str | None) -> int | None:
         with patch(

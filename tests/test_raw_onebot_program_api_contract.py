@@ -359,7 +359,7 @@ class RawOneBotIsolationTests(unittest.TestCase):
     def test_gateway_is_exported_but_not_model_registered(self) -> None:
         self.assertTrue(inspect.isclass(OneBotGateway))
         root = Path(__file__).resolve().parents[1]
-        registry_path = root / "qqbot/services/agent_loop/tools/__init__.py"
+        registry_path = root / "src/qqbot/services/agent_loop/tools/__init__.py"
         source = registry_path.read_text(encoding="utf-8")
         tree = ast.parse(source)
         builder = next(
@@ -415,7 +415,13 @@ class RawOneBotIsolationTests(unittest.TestCase):
         self.assertNotIn("RawOneBotProgramFunctions", registered)
 
     def test_program_tool_paths_do_not_bypass_gateway(self) -> None:
-        root = Path(__file__).resolve().parents[1] / "qqbot/services/agent_loop"
+        root = (
+            Path(__file__).resolve().parents[1]
+            / "src"
+            / "qqbot"
+            / "services"
+            / "agent_loop"
+        )
         paths = [
             root / "outbound_messages.py",
             root / "tool_registry.py",

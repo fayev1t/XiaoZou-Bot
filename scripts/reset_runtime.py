@@ -6,11 +6,11 @@
   scripts/ 下、由维护者手动执行，绝不注册成 Planner 工具或后台清理任务。
 
 清哪些（默认全清）：
-  agent_events           信息流本体。**记忆也在这里** —— 压缩摘要是
-                         runtime.context_compacted 事件（memory_compactor.py），
-                         系统没有独立的记忆表，清了事件流记忆随之消失。
+  agent_events           信息流本体（含 runtime.context_compacted 压缩边界与
+                         回退摘要事件，清了事件流后窗口边界随之重置）。
   raw_events             原文绕库短表。满 100 行会自己清。
-  group_memories         一群一行记忆正文。
+  group_memories         一群一行最新记忆正文（读侧覆盖压缩摘要正文，需与
+                         agent_events 一并清空）。
   agent_delivery_claims  历史投递协调表（现役 Program Effect 不读取）。
   agent_memes            表情包收藏元数据。
   runtime_data/media/img 落盘图片文件（表情包钉住的就是这些文件，见
@@ -30,13 +30,14 @@ logs/ —— 纯调试日志，与运行时状态无关，要清自己 rm。
 业务代码不再读写这张表。若维护者确实要清理这张历史孤儿表，显式加
 ``--include-legacy-agent-tasks``；脚本只会 TRUNCATE，不会 DROP 表。
 
-用法（在服务器项目根目录，**先停掉 bot 进程**）：
-    python scripts/reset_runtime.py                     # 预览 + 交互确认
-    python scripts/reset_runtime.py --dry-run           # 只演练，必定回滚、不删文件
-    python scripts/reset_runtime.py --yes               # 跳过确认（非交互环境）
-    python scripts/reset_runtime.py --keep-media        # 保留磁盘图片文件
-    python scripts/reset_runtime.py --include-captions  # 连图片描述缓存一起清
-    python scripts/reset_runtime.py --include-legacy-agent-tasks  # 清理遗留任务表
+用法（在 project_file/ 下执行，**先停掉 bot 进程**）：
+    cd project_file/
+    uv run python scripts/reset_runtime.py                     # 预览 + 交互确认
+    uv run python scripts/reset_runtime.py --dry-run           # 仅演练，回滚不删
+    uv run python scripts/reset_runtime.py --yes               # 跳过确认
+    uv run python scripts/reset_runtime.py --keep-media        # 保留磁盘图片文件
+    uv run python scripts/reset_runtime.py --include-captions  # 连描述缓存一起清
+    uv run python scripts/reset_runtime.py --include-legacy-agent-tasks  # 清遗留表
 
 TRUNCATE 保留表结构与索引，重启后 init_db() 幂等、无需任何迁移动作。
 DATABASE_URL 经 qqbot.core.database 加载（settings.py 统一读 .env，
@@ -51,10 +52,11 @@ import sys
 import time
 from pathlib import Path
 
-# 从 scripts/ 直接执行时把仓库根目录挂上 sys.path，qqbot 才可导入
+# 从 scripts/ 直接执行时把 src/ 挂上 sys.path，qqbot 才可导入
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
 
 from sqlalchemy import text  # noqa: E402
 

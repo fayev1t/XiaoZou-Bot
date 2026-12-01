@@ -270,7 +270,7 @@ class LoadProgramAssetContractTests(unittest.IsolatedAsyncioTestCase):
 
     2026-08-21 撤销 ``already_executed``：同源码必然同 hash，一份资产可以反复
     调度，调度几次跑几次。此前"存不存在以那条决策为因的 tool_called 或 program
-    terminal"那条查询连同它挡住的两件事一并取消（任务与决策契约 §1.-1）。
+    terminal"那条查询连同它挡住的两件事一并取消（开发文档/v2.0/04-程序决策与沙盒执行.md）。
     """
 
     HASH = "8f3c4e5a6b7c"
@@ -327,13 +327,16 @@ class LoadProgramAssetContractTests(unittest.IsolatedAsyncioTestCase):
         await load_program_asset(
             lambda: session, scope_key="group:77", program_hash=self.HASH
         )
-        sql = str(session.statements[0])
+        compiled = session.statements[0].compile()
+        sql = str(compiled)
         self.assertIn("agent_events.scope", sql)
         self.assertIn("agent_events.group_id", sql)
         self.assertNotIn("agent_events.user_id =", sql)
         # 只认带源码的决策事件，且按 payload 里的 hash 键寻址。
         self.assertIn("agent_events.type", sql)
-        self.assertIn("program_hash", sql)
+        self.assertIn("agent_events.payload", sql)
+        self.assertIn("program_hash", compiled.params.values())
+        self.assertIn(self.HASH, compiled.params.values())
 
 
 class RecoveryOrderingContractTests(unittest.IsolatedAsyncioTestCase):

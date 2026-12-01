@@ -5,7 +5,7 @@ Covers:
 - scope_key 缺失 / 非法 → 返回 ToolOutcome.failure(invalid_arguments)（工具永不 raise）
 - limit 兜底（默认 / 上限）
 - 返回结构复用 Projector 渲染器，items 字段同构
-- task_id 锚点路径已删除（2026-08-21，渲染格式表 §一②）：它读的是
+- task_id 锚点路径已删除（2026-08-21，开发文档/v2.0/03-上下文投影与记忆.md）：它读的是
   agent.task_created.payload.triggered_by_event_id，而任务坍缩为单栏便签后
   没有任务、没有 task_id、也没有起因事件。
 
@@ -117,11 +117,10 @@ class SearchHistoryToolContractTest(unittest.TestCase):
         result = _ok(tool, {"limit": 10}, scope_key="group:999")
         self.assertEqual(result["matched"], 3)
         self.assertEqual(len(result["items"]), 3)
-        # 渲染走 Projector：必带 sender_name/sender_id（独立属性）+ text
+        # 渲染走 Projector 行文法：<msg>alice(222): hello world
         for item in result["items"]:
             self.assertEqual(item["kind"], "message")
-            self.assertIn('sender_name="alice"', item["render"])
-            self.assertIn('sender_qq="222"', item["render"])
+            self.assertIn("<msg>alice(222):", item["render"])
             self.assertIn("hello world", item["render"])
 
     def test_limit_clamped_to_max(self) -> None:

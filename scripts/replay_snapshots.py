@@ -4,17 +4,17 @@
 LLM_* env 已于 2026-07-28/29 删除，本脚本经 create_llm(role="planner") 走统一
 路由），本地 SFTP 工作区跑不了。用法：
 
-    cd qqbot/
-    python scripts/replay_snapshots.py                 # 回放 cases 目录全部用例
-    python scripts/replay_snapshots.py --limit 5       # 只回放前 5 个
-    python scripts/replay_snapshots.py path/to/a.json  # 回放指定快照文件
-    python scripts/replay_snapshots.py --system recorded   # 用录制时的 system prompt
-    python scripts/replay_snapshots.py --model grok-4.6-high
-    python scripts/replay_snapshots.py --system recorded --repeats 2 \\
+    cd project_file/
+    uv run python scripts/replay_snapshots.py                 # 回放 cases 全部用例
+    uv run python scripts/replay_snapshots.py --limit 5       # 只回放前 5 个
+    uv run python scripts/replay_snapshots.py path/to/a.json  # 回放指定快照文件
+    uv run python scripts/replay_snapshots.py --system recorded  # 用录制版 prompt
+    uv run python scripts/replay_snapshots.py --model grok-4.6-high
+    uv run python scripts/replay_snapshots.py --system recorded --repeats 2 \\
         --model gpt-5.6-luna-xhigh \\
         --model gemini-3.7-flash-high \\
         --model deepseek-v4-flash-max
-    python scripts/replay_snapshots.py --with-images   # 兼容旧命令；Planner 已不收图片
+    uv run python scripts/replay_snapshots.py --with-images  # 兼容旧参数（已忽略）
 
 工作流：
   1. 线上开着 PROMPT_SNAPSHOT_ENABLED 积累快照（runtime_data/prompt_snapshots/）。
@@ -47,7 +47,9 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
+_SRC_ROOT = REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
 
 DEFAULT_CASES_DIR = REPO_ROOT / "runtime_data" / "prompt_replay" / "cases"
 DEFAULT_RUNS_DIR = REPO_ROOT / "runtime_data" / "prompt_replay" / "runs"
@@ -210,7 +212,10 @@ def _write_report(out_dir: Path, results: list[dict[str, Any]]) -> Path:
     lines = [
         "# Prompt 回放报告",
         "",
-        "| 用例 | 模型 | scope | 调用一致 | 录制调用 | 回放调用 | preflight | 耗时 | tokens |",
+        (
+            "| 用例 | 模型 | scope | 调用一致 | 录制调用 | 回放调用 "
+            "| preflight | 耗时 | tokens |"
+        ),
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:

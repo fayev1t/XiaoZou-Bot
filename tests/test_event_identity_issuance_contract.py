@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PKG = ROOT / "qqbot"
+PKG = ROOT / "src" / "qqbot"
 
 
 class EventIdIssuanceAuthorityTests(unittest.TestCase):

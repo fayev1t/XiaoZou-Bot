@@ -1,6 +1,6 @@
-"""Contract tests for qqbot/core/llm_routing.py（LLM 注册表与按模型名路由）。
+"""Contract tests for src/src/qqbot/core/llm_routing.py（LLM 注册表与按模型名路由）。
 
-冻结的契约（详见 开发文档/v2.0/20-横切契约/LLM路由契约.md）：
+冻结的契约（详见 开发文档/v2.0/06-模型路由与观测调试.md）：
 - config/model_providers.json 文档格式（providers / groups / roles / settings）与
   校验错误；roles 对象形态单目标 model 与多目标 targets 互斥（2026-07-29 起
   targets 让「回退链 + strategy/require 覆写」可同时表达）；settings 全局采样

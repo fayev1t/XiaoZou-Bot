@@ -18,7 +18,7 @@ class PostgresOnlyContractTests(unittest.TestCase):
         return (ROOT / relative_path).read_text(encoding="utf-8")
 
     def test_database_core_is_postgres_only(self) -> None:
-        database_text = self.read_text("qqbot/core/database.py")
+        database_text = self.read_text("src/qqbot/core/database.py")
 
         self.assertIn("SQLite is no longer supported", database_text)
         self.assertNotIn('db_backend: str = "sqlite"', database_text)
@@ -55,7 +55,7 @@ class PostgresOnlyContractTests(unittest.TestCase):
 
         self.assertNotIn("aiosqlite", pyproject)
         # v1 数据库迁移脚本与 v1 service 数据库模块均不应再存在
-        self.assertFalse((ROOT / "qqbot" / "services" / "database.py").exists())
+        self.assertFalse((ROOT / "src" / "qqbot" / "services" / "database.py").exists())
         self.assertFalse((ROOT / "scripts" / "migrate_postgres_to_sqlite.py").exists())
         self.assertFalse((ROOT / "scripts" / "migrate_group_messages_v2.py").exists())
         self.assertFalse((ROOT / "scripts" / "migrate_group_messages_v2.sql").exists())

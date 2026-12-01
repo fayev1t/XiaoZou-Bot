@@ -5,7 +5,8 @@
   当前拍的程序执行通道不被 sleep 占用。
 - 到点回调 _fire_wait：**先**写 runtime.wait_elapsed（agent_visible，回显
   note），**再** wake(scope_key)——醒来那拍的投影必能看到 hint。
-- 定时器仅存内存，进程重启即丢（best-effort，契约见 事件系统设计.md §5.2）。
+- 定时器仅存内存，进程重启即丢（best-effort，契约见
+  开发文档/v2.0/02-事件接入与存储底座.md）。
 - 参数越界 / 类型错 → invalid_arguments；wake_scope/session 未注入 →
   internal_tool_error（不 raise、不假装约上了）。
 """
@@ -50,13 +51,15 @@ def _values(stmt: Any) -> dict:
 class WaitToolPromptContractTests(unittest.TestCase):
     def test_description_uses_append_only_reply_semantics(self) -> None:
         description = WaitTool.description
-        self.assertIn("不读取或修改 reply 等待", description)
+        self.assertIn("<system>wait_elapsed", description)
         self.assertIn("计时器仅保存在进程内存", description)
+        self.assertNotIn("reply", description)
 
     def test_usage_prompt_uses_append_only_reply_semantics(self) -> None:
         usage_prompt = WaitTool.usage_prompt
         self.assertIn("相互独立", usage_prompt)
-        self.assertIn("最新修订替换旧修订", usage_prompt)
+        self.assertIn("<system>wait_elapsed", usage_prompt)
+        self.assertNotIn("reply", usage_prompt)
 
 
 class WaitToolScheduleTests(unittest.IsolatedAsyncioTestCase):

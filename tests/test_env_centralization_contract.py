@@ -31,7 +31,9 @@ class EnvCentralizationContractTests(unittest.TestCase):
 
         self.assertNotIn('"crawl4ai', pyproject_text)
 
-    def test_env_example_defaults_to_postgres_and_documents_docker_settings(self) -> None:
+    def test_env_example_defaults_to_postgres_and_documents_docker_settings(
+        self,
+    ) -> None:
         env_example = self.read_text(".env.example")
 
         self.assertIn(
@@ -58,7 +60,8 @@ class EnvCentralizationContractTests(unittest.TestCase):
             "PROMPT_SNAPSHOT_DIR=./runtime_data/prompt_snapshots",
             "PROMPT_SNAPSHOT_KEEP=200",
             "PROMPT_SNAPSHOT_SCOPES=group,system",
-            # 滚动记忆压缩（记忆系统契约 §6）：模板默认关闭，单群灰度后开
+            # 滚动记忆压缩（开发文档/v2.0/03-上下文投影与记忆.md）：模板默认关闭，
+            # 单群灰度后开
             "MEMORY_COMPACTION_ENABLED=false",
             "MEMORY_COMPACTION_SCOPES=",
             "MEMORY_SUMMARY_MAX_CHARS=1200",

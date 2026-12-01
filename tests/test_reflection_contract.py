@@ -214,7 +214,7 @@ class ReflectionRenderTests(unittest.TestCase):
                 line.startswith("<msg>"),
                 msg=f"reflection body reached column 0: {line!r}",
             )
-        self.assertIn("&lt;m&gt;", text)
+        self.assertIn("&lt;msg&gt;", text)
 
 
 # ─────────────────────────── 静默叫醒 ───────────────────────────

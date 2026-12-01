@@ -1,7 +1,8 @@
 """Contract tests for the heartbeat bypass.
 
 Verifies:
-- serialize_heartbeat() shape matches the contract (EventIngest契约.md §9).
+- serialize_heartbeat() shape matches the contract
+  (开发文档/v2.0/02-事件接入与存储底座.md).
 - write_heartbeat() is atomic via tempfile + os.replace.
 - EventIngest.ingest() short-circuits heartbeat events without touching DB.
 """

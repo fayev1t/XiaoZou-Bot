@@ -9,7 +9,8 @@ Static-only. Verifies the plugin is wired up to:
 - swallow ingest exceptions so napcat doesn't retry-spin
 - launch LoopSupervisor on startup, stop on shutdown
 - register the daily 00:00 <background> job, plus its lifecycle.connect catch-up
-- be discoverable by both __main__ PLUGIN_MODULES and pyproject plugin_dirs
+- be listed in __main__ PLUGIN_MODULES
+- production entry registers OneBot V11 itself
 - v1 plugins MUST NOT appear in PLUGIN_MODULES (v1 fully discarded)
 """
 
@@ -23,13 +24,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class V2MainPluginContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.plugin_text = (ROOT / "qqbot" / "plugins" / "v2_main.py").read_text(
+        self.plugin_text = (
+            ROOT / "src" / "qqbot" / "plugins" / "v2_main.py"
+        ).read_text(encoding="utf-8")
+        self.main_text = (ROOT / "src" / "qqbot" / "__main__.py").read_text(
             encoding="utf-8"
         )
-        self.main_text = (ROOT / "qqbot" / "__main__.py").read_text(encoding="utf-8")
         self.pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.ingest_text = (
-            ROOT / "qqbot" / "services" / "event_ingest" / "ingest.py"
+            ROOT / "src" / "qqbot" / "services" / "event_ingest" / "ingest.py"
         ).read_text(encoding="utf-8")
 
     def test_plugin_opens_gateway_and_one_second_window(self) -> None:
@@ -75,7 +78,8 @@ class V2MainPluginContractTests(unittest.TestCase):
         self.assertIn("_remember_bot(bot)", self.plugin_text)
 
     def test_ingest_handles_heartbeat_via_bypass(self) -> None:
-        # heartbeat 不入 agent_events，走文件旁路（EventIngest契约 §7）
+        # heartbeat 不入 agent_events，走文件旁路
+        # （开发文档/v2.0/02-事件接入与存储底座.md）
         self.assertIn("write_heartbeat", self.ingest_text)
         self.assertIn('"heartbeat"', self.ingest_text)
         self.assertIn("meta_event_type", self.ingest_text)
@@ -118,7 +122,7 @@ class V2MainPluginContractTests(unittest.TestCase):
         # prompts/planner.md。
         self.assertNotIn("persona", self.plugin_text)
         # 职责与角色卡同页（planner.md），必须存在且非空
-        prompts_dir = ROOT / "qqbot" / "services" / "agent_loop" / "prompts"
+        prompts_dir = ROOT / "src" / "qqbot" / "services" / "agent_loop" / "prompts"
         identity_text = (prompts_dir / "planner.md").read_text(encoding="utf-8")
         self.assertIn("# 身份与核心任务", identity_text)
         self.assertIn("# 系统运行方式", identity_text)
@@ -133,13 +137,20 @@ class V2MainPluginContractTests(unittest.TestCase):
         self.assertFalse((prompts_dir / "persona.md").exists())
         self.assertFalse(
             (
-                ROOT / "qqbot" / "services" / "agent_loop" / "tools" / "send_message.md"
+                ROOT
+                / "src"
+                / "qqbot"
+                / "services"
+                / "agent_loop"
+                / "tools"
+                / "send_message.md"
             ).exists()
         )
 
     def test_request_handler_wires_auto_approval(self) -> None:
         # 2026-07-03 拆分：request handler 在 ingest 返回后调自动审批（好友申请 /
-        # 邀请入群不走 LLM，见EventIngest契约.md §2）。_ingest_event 须把
+        # 邀请入群不走 LLM，见开发文档/v2.0/02-事件接入与存储底座.md）。_ingest_event
+        # 须把
         # IngestResult 传出来供其判断 inserted / 事件类型。
         self.assertIn(
             "from qqbot.services.request_auto_approval import maybe_auto_approve",
@@ -159,7 +170,7 @@ class V2MainPluginContractTests(unittest.TestCase):
         self.assertIn(".stop()", self.plugin_text)
 
     def test_daily_background_is_wired_on_both_entrances(self) -> None:
-        """每日背景两条入口（2026-08-21，渲染格式表 §一①）。
+        """每日背景两条入口（2026-08-21，开发文档/v2.0/03-上下文投影与记忆.md）。
 
         调度器那条给出"每天一条"；lifecycle.connect 那条兜住"00:00 时进程是
         关着的"——只有前者的话，白天重启一次就整天没有 ``<background>``，比它
@@ -180,7 +191,7 @@ class V2MainPluginContractTests(unittest.TestCase):
             self.plugin_text,
         )
         startup_text = (
-            ROOT / "qqbot" / "plugins" / "startup.py"
+            ROOT / "src" / "qqbot" / "plugins" / "startup.py"
         ).read_text(encoding="utf-8")
         self.assertNotIn("daily_background", startup_text)
 
@@ -199,8 +210,10 @@ class V2MainPluginContractTests(unittest.TestCase):
         self.assertNotIn("friend_private", self.main_text)
         self.assertNotIn("sync_nicknames", self.main_text)
 
-    def test_pyproject_plugin_dirs_covers_qqbot_plugins(self) -> None:
-        self.assertIn('plugin_dirs = ["qqbot/plugins"]', self.pyproject_text)
+    def test_production_entry_registers_adapter(self) -> None:
+        self.assertIn("register_adapter", self.main_text)
+        self.assertIn("OneBotV11Adapter", self.main_text)
+        self.assertNotIn("plugin_dirs", self.pyproject_text)
 
 
 if __name__ == "__main__":

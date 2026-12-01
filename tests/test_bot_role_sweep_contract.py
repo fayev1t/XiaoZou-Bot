@@ -354,6 +354,7 @@ class V2MainTextContractTest(unittest.TestCase):
 
         self.text = (
             Path(__file__).resolve().parents[1]
+            / "src"
             / "qqbot"
             / "plugins"
             / "v2_main.py"

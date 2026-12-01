@@ -50,11 +50,11 @@
 
 | 分类 | 核心功能 | 对应 Program API |
 | --- | --- | --- |
-| **🎭 拟人交互** | 跨拍确认发言 | `send_messages`（气泡发送）；写下程序的 Tick 不直接出站，后续 Tick 指名后才执行 |
-| **🖼️ 多模态与表情包** | 表情包收藏 & 视觉理解 | `meme_collection`（只管理收藏）与 `send_messages` 的 meme 气泡，以及 `look_at_image`（图文理解与转录） |
-| **🌐 联网与历史检索** | 实时搜索、网页提炼与历史查阅 | `websearch`（Exa/Tavily）、`webfetch`（网页提炼）与 `search_history`（历史上下文） |
-| **🛡️ 自动化群务** | 群成员管理、入群审批与退群 | `get_pending_join_requests`、`respond_to_group_join_request`、`kick`、`leave_group` |
-| **📌 任务与控制** | 跨拍便签与自主唤醒 | `task`（单栏 latest-wins 便签）与 `wait`（延时唤醒与回想安排） |
+| **🎭 拟人交互** | 跨拍确认发言与轻互动 | `send_messages`（文字 / 表情包气泡发送；写下程序的 Tick 不直接出站，后续 Tick 指名后才执行）与 `poke`（群内戳一戳） |
+| **🖼️ 多模态与表情包** | 表情包收藏 & 视觉理解 | `meme_collection`（仅管理收藏：save / delete / recaption）与 `look_at_image`（带着具体问题重看图片） |
+| **🌐 联网与历史检索** | 实时搜索、网页提炼与历史查阅 | `websearch`（Exa/Tavily）、`webfetch`（网页抓取提炼）与 `search_history`（历史消息模糊检索） |
+| **🛡️ 群务查询与治理** | 群信息查询、入群审批与群管动作 | `get_group_info`、`get_member_list`、`get_member_info`、`get_pending_join_requests`、`respond_to_group_join_request`、`kick`、`leave_group` |
+| **📌 任务、反思与控制** | 跨拍便签、反思与自主唤醒 | `task`（单栏 latest-wins 便签）、`wait`（延时唤醒与回想改期）、`reflect`（写入 `<reflection>` 反思）与 `get_recent_thoughts`（读取近期程序记录） |
 
 
 
@@ -104,13 +104,15 @@ docker compose -f docker/napcat/compose.yml up -d
 # 2. 初始化配置与启动
 cp .env.example .env
 cp config/model_providers.example.json config/model_providers.json
-pip install -r requirements.txt && python -m qqbot
+uv sync --locked
+uv run qqbot
 ```
 
 > **📌 配置要点**：
 > - **NapCat 反向 WS**：面板添加客户端连接至 `ws://<bot-host>:7500/onebot/v11/ws`。
-> - **模型配置 (`config/model_providers.json`)**：填入 API Key 及 `planner`、`vision`、`caption`、`memory`、`web_digest` 角色模型。
-> - **协议探针**：运行 `python -m qqbot.main_test` 独立调试 NapCat / OneBot 接口连通性。
+> - **模型配置 (`config/model_providers.json`)**：填入 API Key 及 `planner`、`vision`、`caption`、`memory`、`web_digest`、`default` 六个角色模型。
+> - **协议探针**：运行 `uv run python -m qqbot.main_test` 独立调试 NapCat / OneBot 接口连通性。
+> - **契约测试**：运行 `uv run python -m unittest discover -s tests -p 'test_*.py'` 执行全量离线契约测试。
 
 
 

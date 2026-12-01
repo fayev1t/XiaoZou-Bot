@@ -273,7 +273,7 @@ class LayerBoundaryTests(unittest.TestCase):
 
     def test_record_layers_read_only_their_own_page(self) -> None:
         """纯记录/观察层的输出会被永久写进事件正文并被下游反复读取，掺进人格
-        或群规就是污染所有下游语境（记忆系统契约 §5.1）。它们的根页里不许有
+        或群规就是污染所有下游语境（开发文档/v2.0/03-上下文投影与记忆.md）。它们的根页里不许有
         任何槽。"""
         for consumer in (
             "caption",

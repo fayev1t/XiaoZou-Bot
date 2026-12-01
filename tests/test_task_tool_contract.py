@@ -1,6 +1,7 @@
 """Contract tests for the effect ``task`` Program API function.
 
-2026-08-21 整篇重写（渲染格式表 §一②「任务便签单一化」，维护者裁定甲案）。
+2026-08-21 整篇重写（开发文档/v2.0/03-上下文投影与记忆.md「任务便签单一化」，
+维护者裁定甲案）。
 冻结的四条：
 
 1. **只有一栏**：``content`` 一个参数，没有 action 分支、没有 task_id、

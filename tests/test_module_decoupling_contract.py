@@ -58,11 +58,15 @@ class CoreLazyImportTests(unittest.TestCase):
     def test_lazy_name_routes_to_import_not_attribute_error(self) -> None:
         import qqbot.core as core
 
-        # 访问惰性名应触发真实导入:服务器(装了 sqlalchemy)拿到函数;本地裸环境
-        # 抛 ModuleNotFoundError —— 但**绝不**是 AttributeError(那意味着没接上)。
+        # 访问惰性名应触发真实导入：装了 sqlalchemy 且配了 DATABASE_URL 拿到函数；
+        # 缺依赖抛 ModuleNotFoundError，未配 DATABASE_URL 抛 ValueError——但**绝不**
+        # 是 AttributeError（那意味着 __getattr__ 没接上）。
         try:
             obj = core.init_db
         except ModuleNotFoundError:
+            return
+        except ValueError as exc:
+            self.assertIn("DATABASE_URL", str(exc))
             return
         self.assertTrue(callable(obj))
 
@@ -136,14 +140,14 @@ class EventIngestRegistryImportCycleTests(unittest.TestCase):
 
     def test_event_ingest_init_does_not_eager_import_ingest_module(self) -> None:
         source = (
-            _QQBOT_ROOT / "qqbot" / "services" / "event_ingest" / "__init__.py"
+            _QQBOT_ROOT / "src" / "qqbot" / "services" / "event_ingest" / "__init__.py"
         ).read_text(encoding="utf-8")
         names = _runtime_top_level_import_modules(source)
         self.assertNotIn("qqbot.services.event_ingest.ingest", names)
 
     def test_registry_has_no_runtime_module_level_event_ingest_import(self) -> None:
         source = (
-            _QQBOT_ROOT / "qqbot" / "services" / "event_gateway" / "registry.py"
+            _QQBOT_ROOT / "src" / "qqbot" / "services" / "event_gateway" / "registry.py"
         ).read_text(encoding="utf-8")
         names = _runtime_top_level_import_modules(source)
         for name in names:
@@ -159,7 +163,7 @@ class EventIngestRegistryImportCycleTests(unittest.TestCase):
         ``from __future__ import annotations`` 只管注解，不管类型别名赋值。
         """
         source = (
-            _QQBOT_ROOT / "qqbot" / "services" / "event_gateway" / "registry.py"
+            _QQBOT_ROOT / "src" / "qqbot" / "services" / "event_gateway" / "registry.py"
         ).read_text(encoding="utf-8")
         tree = ast.parse(source)
         deferred = {"SystemEvent", "PartialSystemEvent"}

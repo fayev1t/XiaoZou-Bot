@@ -84,7 +84,7 @@ class AnnounceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wake.scopes, ["group:1"])
 
     async def test_wake_never_precedes_the_fact(self) -> None:
-        """事件系统设计 §2：wake 不能领先于事实。"""
+        """开发文档/v2.0/02-事件接入与存储底座.md：wake 不能领先于事实。"""
         order: list[str] = []
 
         class _OrderedWriter(_RecordingWriter):

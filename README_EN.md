@@ -50,11 +50,11 @@ This system is built around **event-driven mechanisms**, a **Tick-Based state ma
 
 | Category | Core Feature | Corresponding Program API |
 | --- | --- | --- |
-| **🎭 Human-like Interaction** | Cross-tick speech confirmation | `send_messages` (bubble delivery); a newly written program is dispatched only by a later tick |
-| **🖼️ Multimodal & Memes** | Meme collection & visual comprehension | `meme_collection` (collection only), meme bubbles in `send_messages`, and `look_at_image` (multimodal vision understanding & transcription) |
-| **🌐 Search & History Retrieval** | Real-time search, web fetching & history lookup | `websearch` (Exa/Tavily), `webfetch` (webpage text distillation), and `search_history` (historical context) |
-| **🛡️ Group Moderation** | Member management, join request approval & leaving | `get_pending_join_requests`, `respond_to_group_join_request`, `kick`, `leave_group` |
-| **📌 Task & Control** | Cross-tick note & self-scheduling | `task` (single-column latest-wins note) and `wait` (delayed wake-up and reflection scheduling) |
+| **🎭 Human-like Interaction** | Cross-tick speech confirmation & light interaction | `send_messages` (text / meme bubble delivery; a newly written program is dispatched only by a later tick) and `poke` (group poke) |
+| **🖼️ Multimodal & Memes** | Meme collection & visual comprehension | `meme_collection` (collection management only: save / delete / recaption) and `look_at_image` (question-focused image inspection) |
+| **🌐 Search & History Retrieval** | Real-time search, web fetching & history lookup | `websearch` (Exa/Tavily), `webfetch` (webpage text distillation), and `search_history` (fuzzy historical context search) |
+| **🛡️ Group Info & Moderation** | Group lookup, join request approval & moderation | `get_group_info`, `get_member_list`, `get_member_info`, `get_pending_join_requests`, `respond_to_group_join_request`, `kick`, `leave_group` |
+| **📌 Task, Reflection & Control** | Cross-tick note, reflection & self-scheduling | `task` (single-column latest-wins note), `wait` (delayed wake-up and reflection scheduling), `reflect` (writes `<reflection>` timeline entries), and `get_recent_thoughts` (reads recent program records) |
 
 
 
@@ -104,13 +104,15 @@ docker compose -f docker/napcat/compose.yml up -d
 # 2. Initialize configuration and launch
 cp .env.example .env
 cp config/model_providers.example.json config/model_providers.json
-pip install -r requirements.txt && python -m qqbot
+uv sync --locked
+uv run qqbot
 ```
 
 > **📌 Configuration Notes**:
 > - **NapCat Reverse WS**: Add a client connection on the panel pointing to `ws://<bot-host>:7500/onebot/v11/ws`.
-> - **Model Configuration (`config/model_providers.json`)**: Fill in API Keys and configure models for roles: `planner`, `vision`, `caption`, `memory`, and `web_digest`.
-> - **Protocol Probe**: Run `python -m qqbot.main_test` to independently test NapCat / OneBot API connectivity.
+> - **Model Configuration (`config/model_providers.json`)**: Fill in API Keys and configure models for the 6 roles: `planner`, `vision`, `caption`, `memory`, `web_digest`, and `default`.
+> - **Protocol Probe**: Run `uv run python -m qqbot.main_test` to independently test NapCat / OneBot API connectivity.
+> - **Contract Tests**: Run `uv run python -m unittest discover -s tests -p 'test_*.py'` to run the offline contract test suite.
 
 
 

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TIME_FILE = ROOT / "qqbot" / "core" / "time.py"
+TIME_FILE = ROOT / "src" / "qqbot" / "core" / "time.py"
 
 
 def _load_time_module():
@@ -46,12 +46,12 @@ class TimeContractTests(unittest.TestCase):
         # （[[v1-fully-discarded]]）；时区契约现在落在唯一的 agent_event 模型 +
         # scheduler + database 三处。
         agent_event_model = (
-            ROOT / "qqbot" / "models" / "agent_event.py"
+            ROOT / "src" / "qqbot" / "models" / "agent_event.py"
         ).read_text(encoding="utf-8")
-        scheduler = (ROOT / "qqbot" / "core" / "scheduler.py").read_text(
+        scheduler = (ROOT / "src" / "qqbot" / "core" / "scheduler.py").read_text(
             encoding="utf-8"
         )
-        database = (ROOT / "qqbot" / "core" / "database.py").read_text(
+        database = (ROOT / "src" / "qqbot" / "core" / "database.py").read_text(
             encoding="utf-8"
         )
 

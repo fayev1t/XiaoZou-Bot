@@ -162,7 +162,7 @@ class InflightDedupTests(unittest.IsolatedAsyncioTestCase):
 class ConcurrencyGateTests(unittest.TestCase):
     def test_semaphore_bound_is_five(self) -> None:
         """供应商单模型并发上限的那道闸。round_robin 只摊负载不限在飞数量，
-        所以这道闸不能靠路由策略代替（LLM路由契约 §3）。"""
+        所以这道闸不能靠路由策略代替（开发文档/v2.0/06-模型路由与观测调试.md）。"""
         self.assertEqual(mod._MAX_CONCURRENT_CALLS, 5)
 
     def test_look_path_shares_the_same_semaphore(self) -> None:

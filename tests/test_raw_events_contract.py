@@ -1,6 +1,6 @@
 """raw_events is a disposable original-dump log.
 
-Contract: 开发文档/v2.0/20-横切契约/EventIngest契约.md §7.0
+Contract: 开发文档/v2.0/02-事件接入与存储底座.md
 
 No live DB. Fake sessions only.
 """
@@ -17,7 +17,7 @@ from typing import Any
 _HAS_SQLALCHEMY = importlib.util.find_spec("sqlalchemy") is not None
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS_CONTRACTS = ROOT.parent / "开发文档" / "v2.0" / "20-横切契约"
+DOCS_V2 = ROOT.parent / "开发文档" / "v2.0"
 
 
 def _table_name(stmt: Any) -> str:
@@ -54,20 +54,17 @@ class _RecordingSession:
 
 class RawEventsSchemaContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.model_text = (ROOT / "qqbot" / "models" / "raw_event.py").read_text(
-            encoding="utf-8"
-        )
-        self.init_text = (ROOT / "qqbot" / "models" / "__init__.py").read_text(
-            encoding="utf-8"
-        )
-        self.database_text = (ROOT / "qqbot" / "core" / "database.py").read_text(
-            encoding="utf-8"
-        )
-        self.ingest_text = (DOCS_CONTRACTS / "EventIngest契约.md").read_text(
-            encoding="utf-8"
-        )
+        self.model_text = (
+            ROOT / "src" / "qqbot" / "models" / "raw_event.py"
+        ).read_text(encoding="utf-8")
+        self.init_text = (
+            ROOT / "src" / "qqbot" / "models" / "__init__.py"
+        ).read_text(encoding="utf-8")
+        self.database_text = (
+            ROOT / "src" / "qqbot" / "core" / "database.py"
+        ).read_text(encoding="utf-8")
         self.log_text = (
-            ROOT / "qqbot" / "services" / "raw_event_log.py"
+            ROOT / "src" / "qqbot" / "services" / "raw_event_log.py"
         ).read_text(encoding="utf-8")
 
     def test_tablename_and_columns(self) -> None:
@@ -87,9 +84,11 @@ class RawEventsSchemaContractTests(unittest.TestCase):
         self.assertIn('"RawEvent"', self.init_text)
 
     def test_contract_describes_raw_table(self) -> None:
-        self.assertIn("raw_events", self.ingest_text)
-        self.assertIn("### 7.0", self.ingest_text)
-        self.assertIn("满 100", self.ingest_text)
+        ingest_text = (DOCS_V2 / "02-事件接入与存储底座.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("raw_events", ingest_text)
+        self.assertIn("100", ingest_text)
 
     def test_insert_records_failures(self) -> None:
         self.assertIn("insert_raw_event", self.log_text)
@@ -102,9 +101,9 @@ class RuntimeDoesNotReadRawEventsTests(unittest.TestCase):
 
     def test_runtime_paths_do_not_select_raw_events(self) -> None:
         roots = [
-            ROOT / "qqbot" / "services" / "agent_loop",
-            ROOT / "qqbot" / "services" / "event_ingest",
-            ROOT / "qqbot" / "plugins",
+            ROOT / "src" / "qqbot" / "services" / "agent_loop",
+            ROOT / "src" / "qqbot" / "services" / "event_ingest",
+            ROOT / "src" / "qqbot" / "plugins",
         ]
         offenders: list[str] = []
         skip = {"raw_event_log.py"}

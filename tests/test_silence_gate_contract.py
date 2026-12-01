@@ -48,7 +48,7 @@ class DecideSilenceGateTests(unittest.TestCase):
         self.assertFalse(d.note_activity)
 
     def test_background_noted_neither_wakes_nor_notes(self) -> None:
-        """每日背景是背景，不是动静（2026-08-21，渲染格式表 §一①）。
+        """每日背景是背景，不是动静（2026-08-21，开发文档/v2.0/03-上下文投影与记忆.md）。
 
         叫醒 = 00:00 给每个群平白开一拍；note_activity 更糟 —— 半夜把所有群的
         静默计时器重新武装，十分钟后一串 silence_elapsed 真的会把她叫起来。

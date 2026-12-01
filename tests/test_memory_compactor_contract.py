@@ -1,4 +1,4 @@
-"""MemoryCompactor 契约测试（记忆系统契约 §2/§4/§5）。
+"""MemoryCompactor 契约测试（开发文档/v2.0/03-上下文投影与记忆.md）。
 
 钉住：
 1. 批选取与游标——折叠区间与上代不重叠、保留最新 KEEP 条、低于 TRIGGER
@@ -302,7 +302,8 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
             _AnyResult([]),  # 游标：无 recap
             _AnyResult(_keys(rows)),  # 未覆盖键
             _AnyResult(slice_rows),  # 折叠区间行
-            _AnyResult(),  # insert
+            _AnyResult(),  # insert agent_events
+            _AnyResult(),  # upsert group_memories
         ]
         llm = _FakeLLM([_reply("首代总结。", ["约饭场景", "开黑时间"])])
         compactor = _make_compactor(script, captured, llm)
@@ -312,7 +313,7 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(outcome.skipped_reason)
         self.assertEqual(outcome.rounds, 1)
         self.assertEqual(len(outcome.event_ids), 1)
-        self.assertEqual(len(captured), 4)
+        self.assertEqual(len(captured), 5)
 
         params = _params(captured[3])
         self.assertEqual(params["type"], RECAP_EVENT_TYPE)
@@ -416,7 +417,8 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
             _AnyResult([]),
             _AnyResult(_keys(rows)),
             _AnyResult(slice_rows),
-            _AnyResult(),  # insert
+            _AnyResult(),  # insert agent_events
+            _AnyResult(),  # upsert group_memories
         ]
         llm = _FakeLLM([_reply("完整总结。")])
         compactor = _make_compactor(script, captured, llm)
@@ -425,7 +427,7 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(outcome.rounds, 1)
         self.assertEqual(len(llm.calls), 1)  # 一次触顶恒一次 merge，不分块
-        self.assertEqual(len(captured), 4)
+        self.assertEqual(len(captured), 5)
         payload = _params(captured[3])["payload"]
         self.assertEqual(payload["dropped_event_count"], 6)
         self.assertEqual(payload["skipped_event_count"], 41)
@@ -443,7 +445,8 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
             _AnyResult([]),
             _AnyResult(_keys(rows)),
             _AnyResult(rows[:6]),
-            _AnyResult(),  # insert
+            _AnyResult(),  # insert agent_events
+            _AnyResult(),  # upsert group_memories
         ]
         llm = _FakeLLM([_reply("完整总结。")])
         compactor = _make_compactor(script, captured, llm)
@@ -456,7 +459,7 @@ class CompactScopeTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(outcome.rounds, 1)
         self.assertEqual(len(llm.calls), 1)
-        self.assertEqual(len(captured), 4)
+        self.assertEqual(len(captured), 5)
         self.assertIn(huge_input, llm.calls[0][1].content)
 
     async def test_slice_query_lower_bound_follows_batch_not_cursor(self) -> None:
@@ -543,7 +546,8 @@ class TriggerWorkerTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
 
 
 class ScopeAllowlistTests(_EnvMixin, unittest.IsolatedAsyncioTestCase):
-    """MEMORY_COMPACTION_SCOPES 灰度白名单（记忆系统契约 §8 S3）：构造时
+    """MEMORY_COMPACTION_SCOPES 灰度白名单（开发文档/v2.0/03-上下文投影与记忆.md）：
+    构造时
     读定；notify 就地拦掉名单外 scope（零 SQL 零 env 读），compact_scope
     兜底复核；裸群号归一化为 group:<id>。"""
 
@@ -589,7 +593,7 @@ class RenderSliceSmokeTests(_EnvMixin, unittest.TestCase):
         text = compactor._render_slice("group:999", snaps, RUN_AT)
 
         self.assertIn("wait_elapsed", text)
-        self.assertIn("<time", text)
+        self.assertIn("<t>", text)
 
 
 if __name__ == "__main__":

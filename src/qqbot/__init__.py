@@ -1,0 +1,1 @@
+"""XiaoZou QQ bot application."""

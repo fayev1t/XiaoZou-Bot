@@ -360,7 +360,8 @@ class SendSerializationTests(unittest.IsolatedAsyncioTestCase):
         """并行程序同时发言时，一次调用的气泡不被另一段程序劈开。
 
         这把锁只保证连续性：不判重、不认领、不消费、不设 TTL。「要不要再说
-        一次」仍由下一拍模型对着时间线判断（上下游边界契约 §4 不变）。
+        一次」仍由下一拍模型对着时间线判断（开发文档/v2.0/05-工具体系与外部能力.md
+        不变）。
         """
         trace: list[str] = []
 

@@ -91,7 +91,7 @@ class WebDigestHappyPathTests(unittest.TestCase):
         self.assertNotIn("F" * (MAX_FOCUS_CHARS + 1), user_text)
 
     def test_block_array_reply_content_is_joined(self) -> None:
-        llm = _FakeLLM(reply=[{"text": "前半"}, "后半"])
+        llm = _FakeLLM(reply=[{"type": "text", "text": "前半"}, "后半"])
         self.assertEqual(_digest("正文", llm), "前半后半")
 
 
