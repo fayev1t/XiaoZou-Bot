@@ -1,6 +1,6 @@
 """raw_events is a disposable original-dump log.
 
-Contract: 开发文档/v2.0/02-事件接入与存储底座.md
+Contract: 开发文档/模块详细设计/01-事件接入与存储底座.md
 
 No live DB. Fake sessions only.
 """
@@ -17,7 +17,7 @@ from typing import Any
 _HAS_SQLALCHEMY = importlib.util.find_spec("sqlalchemy") is not None
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS_V2 = ROOT.parent / "开发文档" / "v2.0"
+DOCS_MODULES = ROOT.parent / "开发文档" / "模块详细设计"
 
 
 def _table_name(stmt: Any) -> str:
@@ -84,7 +84,7 @@ class RawEventsSchemaContractTests(unittest.TestCase):
         self.assertIn('"RawEvent"', self.init_text)
 
     def test_contract_describes_raw_table(self) -> None:
-        ingest_text = (DOCS_V2 / "02-事件接入与存储底座.md").read_text(
+        ingest_text = (DOCS_MODULES / "01-事件接入与存储底座.md").read_text(
             encoding="utf-8"
         )
         self.assertIn("raw_events", ingest_text)

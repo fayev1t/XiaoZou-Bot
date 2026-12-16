@@ -1,11 +1,11 @@
 """Freeze the v2 `agent_events` single-table schema and ULID generator.
 
-Contract source: 开发文档/v2.0/02-事件接入与存储底座.md
+Contract source: 开发文档/模块详细设计/01-事件接入与存储底座.md
 
 Static string assertions only; safe to run without a live database.
 
 文档路径基准：`开发文档/` 在项目根的上一级（顶层工作区，与 `project_file/`
-同级），v2.0 设计文档位于 `开发文档/v2.0/`。
+同级），模块详细设计文档位于 `开发文档/模块详细设计/`。
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS_V2 = ROOT.parent / "开发文档" / "v2.0"
+DOCS_MODULES = ROOT.parent / "开发文档" / "模块详细设计"
 
 
 class AgentEventsSchemaContractTests(unittest.TestCase):
@@ -154,7 +154,7 @@ class ContractDocsCrossReferenceTests(unittest.TestCase):
     """Sanity: the design doc that describes this schema still mentions it."""
 
     def setUp(self) -> None:
-        self.doc_text = (DOCS_V2 / "02-事件接入与存储底座.md").read_text(
+        self.doc_text = (DOCS_MODULES / "01-事件接入与存储底座.md").read_text(
             encoding="utf-8"
         )
 
